@@ -179,7 +179,7 @@ class _Checker:
         self._sandbox.write_files({self._entry: self._code.encode()})
         if self._profile.compile is None:
             return
-        built, collector = _compile_in_sandbox(
+        built, _collector = _compile_in_sandbox(
             self._sandbox, self._profile.compile([self._entry]), self._limits,
         )
         if built.exit_code != 0:
