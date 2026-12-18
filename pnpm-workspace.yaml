@@ -3,11 +3,12 @@ packages:
   - packages/*
   - loadtest
 minimumReleaseAgeExclude:
-  - ws@8.22.1
+  - ws@8.23.0
   - bullmq@6.5.3
 overrides:
-  # Monaco pins 3.4.15, which has five published advisories.
-  dompurify: 3.4.17
+  # Keep Monaco's DOMPurify and transitive semver 7 on patched releases.
+  dompurify: 3.5.0
+  'semver@^7.0.0': 7.8.6
 allowBuilds:
   '@embedded-postgres/darwin-arm64': true
   '@embedded-postgres/linux-x64': true
