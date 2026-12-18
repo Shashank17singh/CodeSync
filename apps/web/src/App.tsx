@@ -23,6 +23,7 @@ const ResetPasswordPage = named(auth, 'ResetPasswordPage')
 const OAuthCallbackPage = named(auth, 'OAuthCallbackPage')
 const DashboardPage = named(() => import('./features/dashboard/DashboardPage'), 'DashboardPage')
 const InvitePage = named(() => import('./features/dashboard/InvitePage'), 'InvitePage')
+const GuestPage = named(() => import('./features/guest/GuestPage'), 'GuestPage')
 const WorkspacePage = named(() => import('./features/workspace/WorkspacePage'), 'WorkspacePage')
 const SettingsPage = named(() => import('./features/settings/SettingsPage'), 'SettingsPage')
 const ProblemListPage = named(practice, 'ProblemListPage')
@@ -54,6 +55,7 @@ export function App() {
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="login" element={<LoginPage />} />
+          <Route path="guest/:roomId?" element={<GuestPage />} />
           <Route path="signup" element={<SignupPage />} />
           <Route path="verify-email" element={<VerifyEmailPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />

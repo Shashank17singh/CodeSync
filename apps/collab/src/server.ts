@@ -202,6 +202,12 @@ export async function startCollabServer(options: CollabServerOptions): Promise<C
         rooms.release(projectId)
         return null
       }
+      if (access.expiresAt) {
+        const expiry = setTimeout(() => {
+          connection.close(WsCloseCode.forbidden, 'guest room expired')
+        }, Math.max(0, access.expiresAt.getTime() - Date.now()))
+        connection.ws.once('close', () => clearTimeout(expiry))
+      }
       room.addConnection(connection)
       return room
     } catch (error) {

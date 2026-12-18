@@ -5,6 +5,9 @@ set -e
 export PORT="${PORT:-10000}"
 export REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379}"
 
+echo "Applying database migrations..."
+(cd /app/migrate && ./node_modules/.bin/prisma migrate deploy)
+
 echo "Starting in-container Redis server..."
 redis-server --daemonize yes --bind 127.0.0.1 --port 6379
 

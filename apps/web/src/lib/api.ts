@@ -77,12 +77,12 @@ async function toError(response: Response): Promise<ApiRequestError> {
   )
 }
 
-async function send(path: string, { method = 'GET', body }: RequestOptions): Promise<Response> {
+async function send(path: string, { method = 'GET', body }: RequestOptions, token = accessToken): Promise<Response> {
   return fetch(`${API_BASE}${path}`, {
     method,
     credentials: 'same-origin',
     headers: {
-      ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -106,6 +106,12 @@ async function authorised(path: string, options: RequestOptions): Promise<Respon
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await authorised(path, options)
   if (response.status === 204) return undefined as T
+  return (await response.json()) as T
+}
+
+export async function guestRoomApi<T>(suffix: string, body?: unknown, token: string | null = null): Promise<T> {
+  const response = await send(`/guest/rooms${suffix}`, { method: 'POST', body }, token)
+  if (!response.ok) throw await toError(response)
   return (await response.json()) as T
 }
 

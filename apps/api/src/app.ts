@@ -18,6 +18,7 @@ import { registerChatRoutes } from './modules/chat.js'
 import { registerExecutionRoutes } from './modules/executions.js'
 import { registerHistoryRoutes } from './modules/history.js'
 import { registerFileRoutes } from './modules/files.js'
+import { registerGuestRoomRoutes } from './modules/guestRooms.js'
 import { registerInviteRoutes } from './modules/invites.js'
 import { registerProblemRoutes } from './modules/problems.js'
 import { registerProfileRoutes } from './modules/profile.js'
@@ -148,6 +149,7 @@ export function buildApp(services: AppServices): FastifyInstance {
       registerOAuthRoutes(api, deps)
       registerProfileRoutes(api, deps)
       registerRoomRoutes(api, deps)
+      registerGuestRoomRoutes(api, deps)
       registerInviteRoutes(api, deps)
       registerFileRoutes(api, deps)
       registerExecutionRoutes(api, deps)

@@ -1,6 +1,6 @@
 import { createCollabSession, type CollabSession } from '@codesync/collab-client'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { api } from '../../lib/api'
+import { api, guestRoomApi } from '../../lib/api'
 import { connectionState, type ConnectionState } from './model'
 
 const collabUrl = (): string => {
@@ -19,7 +19,7 @@ export interface CollabHandle {
   failed: boolean
 }
 
-export function useCollabSession(roomId: string, projectId: string | undefined): CollabHandle {
+export function useCollabSession(roomId: string, projectId: string | undefined, guestToken?: string): CollabHandle {
   const [session, setSession] = useState<CollabSession | null>(null)
   const [fatalCode, setFatalCode] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
@@ -31,7 +31,12 @@ export function useCollabSession(roomId: string, projectId: string | undefined):
     createCollabSession({
       serverUrl: collabUrl(),
       projectId,
+      ...(guestToken ? { offline: false, disableBroadcastChannel: true } : {}),
       getToken: async () => {
+        if (guestToken) {
+          const { token } = await guestRoomApi<{ token: string }>(`/${roomId}/collab-token`, undefined, guestToken)
+          return token
+        }
         const { token } = await api<{ token: string }>(`/rooms/${roomId}/collab-token`, {
           method: 'POST',
           body: { projectId },
@@ -56,7 +61,7 @@ export function useCollabSession(roomId: string, projectId: string | undefined):
       void created?.destroy()
       setSession(null)
     }
-  }, [roomId, projectId])
+  }, [roomId, projectId, guestToken])
 
   return { session, fatalCode, failed }
 }

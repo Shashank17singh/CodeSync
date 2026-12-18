@@ -7,6 +7,7 @@ import { WebSocket } from 'ws'
 import * as Y from 'yjs'
 import { startCollabServer, type CollabServer } from '../../collab/src/server.js'
 import { MemoryHub } from '../../collab/src/storage/memory.js'
+import { PrismaCatalog } from '../../collab/src/storage/prisma.js'
 import { as, config, createRoomFixture, createTestApi, type RoomFixture, type TestApi } from './helpers.js'
 import { hubTransport } from './hubTransport.js'
 
@@ -29,7 +30,8 @@ describe('API and collab server together', () => {
     hub = new MemoryHub()
     api = await createTestApi(hubTransport(hub) as never)
     const storage = hub.storage()
-    storage.catalog.resolveAccess = async () => ({ role: 'editor', locked: false })
+    const catalog = new PrismaCatalog(api.prisma)
+    storage.catalog.resolveAccess = (...args) => catalog.resolveAccess(...args)
     storage.catalog.listFiles = async (projectId) => {
       const files = await api.prisma.file.findMany({
         where: { projectId },
@@ -71,9 +73,13 @@ describe('API and collab server together', () => {
     )
     expect(COLLAB_TOKEN_AUDIENCE).toBe('collab')
     const { token } = response.json<{ token: string }>()
+    return connectToProject(fixture.projectId, token)
+  }
+
+  async function connectToProject(projectId: string, token: string): Promise<CollabSession> {
     const session = await createCollabSession({
       serverUrl: `ws://127.0.0.1:${collab.port}/collab`,
-      projectId: fixture.projectId,
+      projectId,
       getToken: async () => token,
       offline: false,
       webSocket: OriginWebSocket as never,
@@ -86,6 +92,32 @@ describe('API and collab server together', () => {
 
   const text = (session: CollabSession, id: string): string =>
     (session.files.get(id) as Y.Text | undefined)?.toString() ?? ''
+
+  it('shares edits between a guest room host and a second guest', async () => {
+    const base = '/api/v1/guest/rooms'
+    const host = await api.app.inject({ method: 'POST', url: base, payload: { displayName: 'Host' } })
+    expect(host.statusCode).toBe(201)
+    const { room, accessToken } = host.json<{
+      room: { id: string; projectId: string; file: { id: string } }; accessToken: string
+    }>()
+    const visitor = await api.app.inject({
+      method: 'POST', url: `${base}/${room.id}/join`, payload: { displayName: 'Visitor' },
+    })
+    expect(visitor.statusCode).toBe(201)
+    const connectGuest = async (access: string) => {
+      const response = await api.app.inject({
+        method: 'POST', url: `${base}/${room.id}/collab-token`, headers: { authorization: `Bearer ${access}` },
+      })
+      expect(response.statusCode).toBe(200)
+      return connectToProject(room.projectId, response.json<{ token: string }>().token)
+    }
+    const first = await connectGuest(accessToken)
+    const second = await connectGuest(visitor.json<{ accessToken: string }>().accessToken)
+    const initial = text(second, room.file.id)
+    expect(initial).toContain('Hello, CodeSync!')
+    first.files.get(room.file.id)?.insert(0, '// shared edit\n')
+    await waitFor(() => text(second, room.file.id) === `// shared edit\n${initial}`)
+  })
 
   it('shows template content to the first client, using an API-issued token', async () => {
     fixture = await createRoomFixture(api)

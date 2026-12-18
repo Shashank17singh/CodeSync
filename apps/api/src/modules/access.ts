@@ -17,7 +17,7 @@ export async function loadRoomAccess(
     where: { id: roomId },
     include: { members: { where: { userId }, select: { role: true } } },
   })
-  if (!room) return null
+  if (!room || room.guestExpiresAt !== null) return null
   const { members, ...rest } = room
   const member = members[0]
   if (room.ownerId === userId) return { room: rest, role: 'owner' }

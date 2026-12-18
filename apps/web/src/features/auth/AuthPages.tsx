@@ -119,6 +119,10 @@ export function LoginPage() {
           Sign in
         </Button>
       </form>
+      <div className="grid gap-2 border-t border-line pt-4 sm:grid-cols-2">
+        <Link to="/guest?mode=create" className={buttonClass()}>Create Guest Room</Link>
+        <Link to="/guest?mode=join" className={buttonClass()}>Join with Room ID</Link>
+      </div>
       <SocialAuthButtons actionText="sign in" />
       <p className="flex justify-between text-sm text-muted">
         <Link to="/signup" className="underline">

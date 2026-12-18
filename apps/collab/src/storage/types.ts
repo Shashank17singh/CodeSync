@@ -8,6 +8,7 @@ export interface StoredDoc {
 export interface RoomAccess {
   role: CollabRole
   locked: boolean
+  expiresAt?: Date
 }
 
 export interface CatalogFile extends TreeEntry {

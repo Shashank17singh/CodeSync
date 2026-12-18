@@ -95,6 +95,7 @@ export class PrismaCatalog implements Catalog {
           select: {
             ownerId: true,
             lockedAt: true,
+            guestExpiresAt: true,
             members: { where: { userId }, select: { role: true } },
           },
         },
@@ -103,10 +104,13 @@ export class PrismaCatalog implements Catalog {
     if (!project) return null
     const { room } = project
     const locked = room.lockedAt !== null
-    if (room.ownerId === userId) return { role: 'owner', locked }
+    const expiresAt = room.guestExpiresAt
+    if (expiresAt && (expiresAt.getTime() <= Date.now() || locked)) return null
+    const options = expiresAt ? { locked, expiresAt } : { locked }
+    if (room.ownerId === userId) return { role: 'owner', ...options }
     const member = room.members[0]
     if (!member) return null
-    return { role: member.role === 'EDITOR' ? 'editor' : 'viewer', locked }
+    return { role: member.role === 'EDITOR' ? 'editor' : 'viewer', ...options }
   }
 
   async listFiles(projectId: string): Promise<CatalogFile[]> {

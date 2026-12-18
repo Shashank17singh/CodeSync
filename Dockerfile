@@ -13,6 +13,7 @@ RUN pnpm --filter @codesync/api build
 RUN pnpm --filter @codesync/collab build
 RUN pnpm --filter @codesync/api deploy --prod /app/api
 RUN pnpm --filter @codesync/collab deploy --prod /app/collab
+RUN pnpm --filter @codesync/db deploy /app/migrate
 
 FROM node:22-slim AS runtime
 ENV NODE_ENV=production
@@ -22,10 +23,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     redis-server \
     nginx \
     gettext-base \
+    openssl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /app/api /app/api
 COPY --from=build /app/collab /app/collab
+COPY --from=build /app/migrate /app/migrate
 
 RUN rm -f /etc/nginx/sites-enabled/default /etc/nginx/conf.d/default.conf
 RUN mkdir -p /etc/nginx/templates
