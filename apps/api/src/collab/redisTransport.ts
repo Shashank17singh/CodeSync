@@ -1,19 +1,17 @@
-import { randomUUID } from 'node:crypto'
 import type { PrismaClient } from '@codesync/db'
-import { collabKeys } from '@codesync/shared'
+import { RedisLocks, collabKeys } from '@codesync/shared'
 import type { Redis } from 'ioredis'
 import type { BridgeTransport } from './bridge.js'
 
-const RELEASE_LOCK = `
-if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
-return 0
-`
-
 export class RedisBridgeTransport implements BridgeTransport {
+  private readonly locks: RedisLocks
+
   constructor(
     private readonly redis: Redis,
     private readonly prisma: PrismaClient,
-  ) {}
+  ) {
+    this.locks = new RedisLocks(redis)
+  }
 
   async readLog(projectId: string): Promise<Uint8Array[]> {
     const entries = await this.redis.lrangeBuffer(collabKeys.updates(projectId), 0, -1)
@@ -41,12 +39,10 @@ export class RedisBridgeTransport implements BridgeTransport {
   }
 
   async acquire(name: string, ttlMs: number): Promise<string | null> {
-    const token = randomUUID()
-    const result = await this.redis.set(collabKeys.lock(name), token, 'PX', ttlMs, 'NX')
-    return result === 'OK' ? token : null
+    return this.locks.acquire(name, ttlMs)
   }
 
   async release(name: string, token: string): Promise<void> {
-    await this.redis.eval(RELEASE_LOCK, 1, collabKeys.lock(name), token)
+    await this.locks.release(name, token)
   }
 }

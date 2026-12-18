@@ -1,7 +1,9 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { BUS_SENDER_ID_BYTES, collabKeys } from '@codesync/shared'
 import { Redis } from 'ioredis'
-import type { Bus, Locks, Slots, UpdateLog } from './types.js'
+import type { Bus, Slots, UpdateLog } from './types.js'
+
+export { RedisLocks } from '@codesync/shared'
 
 const INSTANCE_ID_BYTES = BUS_SENDER_ID_BYTES
 
@@ -14,11 +16,6 @@ if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[1]) then return 0 end
 redis.call('ZADD', KEYS[1], ARGV[4], ARGV[2])
 redis.call('PEXPIRE', KEYS[1], ARGV[5])
 return 1
-`
-
-const RELEASE_LOCK = `
-if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
-return 0
 `
 
 export class RedisUpdateLog implements UpdateLog {
@@ -35,20 +32,6 @@ export class RedisUpdateLog implements UpdateLog {
 
   async trim(projectId: string, count: number): Promise<void> {
     if (count > 0) await this.redis.ltrim(logKey(projectId), count, -1)
-  }
-}
-
-export class RedisLocks implements Locks {
-  constructor(private readonly redis: Redis) {}
-
-  async acquire(name: string, ttlMs: number): Promise<string | null> {
-    const token = randomUUID()
-    const result = await this.redis.set(collabKeys.lock(name), token, 'PX', ttlMs, 'NX')
-    return result === 'OK' ? token : null
-  }
-
-  async release(name: string, token: string): Promise<void> {
-    await this.redis.eval(RELEASE_LOCK, 1, collabKeys.lock(name), token)
   }
 }
 

@@ -38,6 +38,14 @@ async function openFile({ page }: Member, path: string): Promise<void> {
   await page.locator('.monaco-editor .view-lines').first().click()
 }
 
+async function joinMainFile(browser: Browser, projectId: string) {
+  const asha = await join(browser, projectId, 'Asha Rao')
+  const ben = await join(browser, projectId, 'Ben Okafor')
+  await openFile(asha, 'main.py')
+  await openFile(ben, 'main.py')
+  return { asha, ben }
+}
+
 const fileText = (page: Page, path: string): Promise<string> =>
   page.evaluate((target) => {
     const { tree, files } = window.harness
@@ -62,10 +70,7 @@ test.describe('presence in a real browser', () => {
   })
 
   test('shows text, a named cursor and a 25% selection from another user', async ({ browser }) => {
-    const asha = await join(browser, projectId, 'Asha Rao')
-    const ben = await join(browser, projectId, 'Ben Okafor')
-    await openFile(asha, 'main.py')
-    await openFile(ben, 'main.py')
+    const { asha, ben } = await joinMainFile(browser, projectId)
 
     await asha.page.keyboard.type('print("hello")\nsecond line')
     await expect.poll(() => fileText(ben.page, 'main.py')).toBe('print("hello")\nsecond line')
@@ -82,10 +87,7 @@ test.describe('presence in a real browser', () => {
   })
 
   test('fades the name label after 3 seconds and shows it on the next move', async ({ browser }) => {
-    const asha = await join(browser, projectId, 'Asha Rao')
-    const ben = await join(browser, projectId, 'Ben Okafor')
-    await openFile(asha, 'main.py')
-    await openFile(ben, 'main.py')
+    const { asha, ben } = await joinMainFile(browser, projectId)
 
     await asha.page.keyboard.type('abc')
     const label = ben.page.locator('.cs-label', { hasText: 'Asha Rao' })
@@ -98,10 +100,7 @@ test.describe('presence in a real browser', () => {
   })
 
   test('hides a cursor when its owner is in another file', async ({ browser }) => {
-    const asha = await join(browser, projectId, 'Asha Rao')
-    const ben = await join(browser, projectId, 'Ben Okafor')
-    await openFile(asha, 'main.py')
-    await openFile(ben, 'main.py')
+    const { asha, ben } = await joinMainFile(browser, projectId)
     await asha.page.keyboard.type('x')
     await expect(ben.page.locator('.cs-caret')).toHaveCount(1)
 
@@ -123,10 +122,7 @@ test.describe('presence in a real browser', () => {
   })
 
   test('follows a user across files until the follower types', async ({ browser }) => {
-    const asha = await join(browser, projectId, 'Asha Rao')
-    const ben = await join(browser, projectId, 'Ben Okafor')
-    await openFile(asha, 'main.py')
-    await openFile(ben, 'main.py')
+    const { asha, ben } = await joinMainFile(browser, projectId)
     // One edit, not keystrokes: typing this at machine speed trips the server's rate limit.
     await asha.page.evaluate((text) => {
       const { tree, files } = window.harness

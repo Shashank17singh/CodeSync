@@ -1,4 +1,4 @@
-import type { AuthTokenPurpose } from '@codesync/db'
+import type { AuthTokenPurpose, Prisma } from '@codesync/db'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { AppDeps } from '../../app.js'
@@ -42,6 +42,14 @@ const invalidLogin = (): ApiError =>
 
 const invalidLink = (): ApiError =>
   new ApiError(400, 'invalid_link', 'This link has expired or is not valid')
+
+async function claimLinkToken(tx: Prisma.TransactionClient, tokenId: string): Promise<void> {
+  const claimed = await tx.authToken.updateMany({
+    where: { id: tokenId, usedAt: null },
+    data: { usedAt: new Date() },
+  })
+  if (claimed.count !== 1) throw invalidLink()
+}
 
 export function registerAuthRoutes(app: FastifyInstance, deps: AppDeps): void {
   const { prisma, mailer, sessions, limiter, config, logger } = deps
@@ -152,11 +160,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AppDeps): void {
     if (!(await verifyPassword(record.user.passwordHash, body.password))) throw invalidLogin()
 
     await prisma.$transaction(async (tx) => {
-      const claimed = await tx.authToken.updateMany({
-        where: { id: record.id, usedAt: null },
-        data: { usedAt: new Date() },
-      })
-      if (claimed.count !== 1) throw invalidLink()
+      await claimLinkToken(tx, record.id)
       await tx.user.update({
         where: { id: record.userId },
         data: { emailVerifiedAt: new Date() },
@@ -251,11 +255,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AppDeps): void {
     const passwordHash = await hashPassword(body.password)
 
     await prisma.$transaction(async (tx) => {
-      const claimed = await tx.authToken.updateMany({
-        where: { id: record.id, usedAt: null },
-        data: { usedAt: new Date() },
-      })
-      if (claimed.count !== 1) throw invalidLink()
+      await claimLinkToken(tx, record.id)
       // The link proves control of the inbox, which also settles an unverified account and
       // replaces any password someone else set on it.
       const user = await tx.user.findUniqueOrThrow({ where: { id: record.userId } })
