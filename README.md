@@ -7,9 +7,7 @@ A browser-based code editor where a whole room types in the same file, with live
 > * **Backend API & Collab Engine (Render):** [codesync-backend-p8lc.onrender.com](https://codesync-backend-p8lc.onrender.com)
 > * **Cloud Database (Neon Lakebase):** Serverless PostgreSQL 16 on AWS US-East with connection pooling and automated branch migrations
 >
-> **Demo Account:**
-> * **Email:** `demo@codesync.dev`
-> * **Password:** `DemoPassword123!`
+> [Try CodeSync as a guest](https://codesync-team.vercel.app/guest). Create a room or join by room ID without signing in.
 
 ## Overview
 
