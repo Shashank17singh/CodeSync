@@ -99,6 +99,21 @@ def run(coroutine: Coroutine[Any, Any, Any]) -> Any:
     return asyncio.run(coroutine)
 
 
+def held_slot_job(slots: PrioritySlots, order: list[str], release: asyncio.Event):
+    async def job(queue: QueueName, name: str) -> None:
+        async with slots.slot(queue):
+            order.append(name)
+            await release.wait()
+
+    return job
+
+
+def blocked_queue():
+    order: list[str] = []
+    release = asyncio.Event()
+    return order, release, held_slot_job(PrioritySlots(1, 0), order, release)
+
+
 class TestPrioritySlots:
     def test_refuses_a_configuration_that_could_never_judge(self) -> None:
         with pytest.raises(ValueError, match="reserved"):
@@ -108,14 +123,7 @@ class TestPrioritySlots:
 
     def test_a_run_goes_ahead_of_judge_jobs_that_arrived_first(self) -> None:
         async def scenario() -> list[str]:
-            slots = PrioritySlots(1, 0)
-            order: list[str] = []
-            release = asyncio.Event()
-
-            async def job(queue: QueueName, name: str) -> None:
-                async with slots.slot(queue):
-                    order.append(name)
-                    await release.wait()
+            order, release, job = blocked_queue()
 
             first = asyncio.create_task(job(QueueName.JUDGE, "judge-1"))
             await asyncio.sleep(0)
@@ -182,10 +190,7 @@ class TestPrioritySlots:
             order: list[str] = []
             release = asyncio.Event()
 
-            async def job(queue: QueueName, name: str) -> None:
-                async with slots.slot(queue):
-                    order.append(name)
-                    await release.wait()
+            job = held_slot_job(slots, order, release)
 
             holder = asyncio.create_task(job(QueueName.RUN, "holder"))
             await asyncio.sleep(0)
@@ -459,14 +464,7 @@ class TestReviewJobs:
 
     def test_waits_behind_a_person_pressing_run(self) -> None:
         async def scenario() -> list[str]:
-            slots = PrioritySlots(1, 0)
-            order: list[str] = []
-            release = asyncio.Event()
-
-            async def job(queue: QueueName, name: str) -> None:
-                async with slots.slot(queue):
-                    order.append(name)
-                    await release.wait()
+            order, release, job = blocked_queue()
 
             holder = asyncio.create_task(job(QueueName.RUN, "first"))
             await asyncio.sleep(0)

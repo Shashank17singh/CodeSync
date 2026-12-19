@@ -62,12 +62,13 @@ services:
     restart: unless-stopped
     env_file: ../../.env.prod
     environment:
-      DATABASE_URL: postgresql://codesync:${POSTGRES_PASSWORD}@postgres:5432/codesync
-      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      <<: &server_connections
+        DATABASE_URL: postgresql://codesync:${POSTGRES_PASSWORD}@postgres:5432/codesync
+        REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       COOKIE_SECURE: 'true'
       TRUST_PROXY_HOPS: '1'
       EXECUTION_ENABLED: 'false'
-    depends_on:
+    depends_on: &server_dependencies
       migrate:
         condition: service_completed_successfully
       redis:
@@ -82,14 +83,9 @@ services:
     restart: unless-stopped
     env_file: ../../.env.prod
     environment:
-      DATABASE_URL: postgresql://codesync:${POSTGRES_PASSWORD}@postgres:5432/codesync
-      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      <<: *server_connections
       ALLOWED_ORIGINS: https://${DOMAIN}
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-      redis:
-        condition: service_healthy
+    depends_on: *server_dependencies
     networks: [private]
 
   nginx:

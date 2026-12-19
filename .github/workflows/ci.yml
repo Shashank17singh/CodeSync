@@ -15,19 +15,27 @@ jobs:
   lint-and-types:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - &checkout
+        uses: actions/checkout@v4
+      - &setup_node
+        uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - run: corepack enable
-      - run: pnpm install --frozen-lockfile
+      - &enable_corepack
+        run: corepack enable
+      - &install_node_packages
+        run: pnpm install --frozen-lockfile
       - run: pnpm lint
-      - run: pnpm --filter @codesync/shared build
-      - run: pnpm --filter @codesync/db build
-      - run: pnpm --filter @codesync/collab-client build
+      - &build_shared
+        run: pnpm --filter @codesync/shared build
+      - &build_db
+        run: pnpm --filter @codesync/db build
+      - &build_collab_client
+        run: pnpm --filter @codesync/collab-client build
       - run: pnpm typecheck
       - run: pnpm audit --prod
-      - uses: actions/setup-python@v5
+      - &setup_python
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: Lint and type check the executor
@@ -40,19 +48,15 @@ jobs:
   unit:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - run: corepack enable
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @codesync/shared build
-      - run: pnpm --filter @codesync/db build
-      - run: pnpm --filter @codesync/collab-client build
+      - *checkout
+      - *setup_node
+      - *enable_corepack
+      - *install_node_packages
+      - *build_shared
+      - *build_db
+      - *build_collab_client
       - run: pnpm test
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
+      - *setup_python
       - name: Executor tests that need neither Docker nor Redis
         working-directory: services/executor
         run: |
@@ -62,15 +66,13 @@ jobs:
   e2e:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - run: corepack enable
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @codesync/shared build
-      - run: pnpm --filter @codesync/db build
-      - run: pnpm --filter @codesync/collab-client build
+      - *checkout
+      - *setup_node
+      - *enable_corepack
+      - *install_node_packages
+      - *build_shared
+      - *build_db
+      - *build_collab_client
       - run: pnpm --filter @codesync/web exec playwright install --with-deps chromium
       - run: pnpm --filter @codesync/web test:e2e
       - name: The same workspace tests against the production bundle
@@ -99,7 +101,7 @@ jobs:
           - { name: migrate, context: ., file: packages/db/Dockerfile }
           - { name: executor, context: services/executor, file: services/executor/Dockerfile }
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
       - name: Registry names must be lower case
         run: echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - uses: docker/login-action@v3

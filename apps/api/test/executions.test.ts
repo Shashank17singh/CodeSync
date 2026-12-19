@@ -2,13 +2,13 @@ import { EXECUTION_LIMITS } from '@codesync/shared'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { failExecution } from '../src/modules/executions.js'
 import { CollabBridge } from '../src/collab/bridge.js'
-import { MemoryRateLimiter } from '../src/modules/auth/rateLimit.js'
 import pino from 'pino'
 import {
   as,
   config,
   createRoomFixture,
   createTestApi,
+  createUnthrottledTestApi,
   createUser,
   type RoomFixture,
   type TestApi,
@@ -30,9 +30,7 @@ describe('executions', () => {
   let fixture: RoomFixture
 
   beforeAll(async () => {
-    const limiter = new MemoryRateLimiter()
-    limiter.hit = async () => ({ allowed: true, retryAfterMs: 0 })
-    api = await createTestApi(undefined, { limiter })
+    api = await createUnthrottledTestApi()
   })
   afterAll(() => api.close())
 

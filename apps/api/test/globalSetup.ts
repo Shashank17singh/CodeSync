@@ -1,4 +1,5 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { createServer, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -30,7 +31,8 @@ export default async function setup(): Promise<() => Promise<void>> {
     user: 'codesync',
     password: 'codesync',
     port,
-    persistent: false,
+    // Vitest owns cleanup so Windows can retry while Postgres releases its files.
+    persistent: true,
     onLog: () => undefined,
   })
   await postgres.initialise()
@@ -53,6 +55,6 @@ export default async function setup(): Promise<() => Promise<void>> {
 
   return async () => {
     await postgres.stop()
-    rmSync(databaseDir, { recursive: true, force: true })
+    await rm(databaseDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   }
 }

@@ -1,0 +1,19 @@
+name: Portfolio CI repair checks
+'on':
+  push:
+    branches:
+      - fix/portfolio-ci-*
+permissions:
+  contents: read
+jobs:
+  jscpd:
+    name: jscpd duplicate gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: Shashank17singh/Shashank17singh/.github/actions/jscpd-gate@c2678d726e54f031396bcee0577e49d6ba67ead3
+        with:
+          legacy-exclusions: 'false'

@@ -1,5 +1,5 @@
 import { createPrismaClient, pruneSnapshots } from '@codesync/db'
-import { EXECUTION_QUEUES, SNAPSHOTS } from '@codesync/shared'
+import { EXECUTION_QUEUES, SNAPSHOTS, registerShutdown } from '@codesync/shared'
 import { Redis } from 'ioredis'
 import pino from 'pino'
 import { buildApp } from './app.js'
@@ -64,19 +64,9 @@ const app = buildApp({
 
 await app.listen({ port: config.port, host: '0.0.0.0' })
 
-const shutdown = (signal: string): void => {
-  logger.info({ signal }, 'shutting down')
+registerShutdown(logger, async () => {
   clearInterval(pruner)
-  app
-    .close()
-    .then(() => Promise.all([runFailures.close(), judgeFailures.close(), queue.close()]))
-    .then(() => Promise.all([prisma.$disconnect(), redis.quit()]))
-    .then(() => process.exit(0))
-    .catch((error: unknown) => {
-      logger.error({ err: error }, 'shutdown failed')
-      process.exit(1)
-    })
-}
-
-process.once('SIGTERM', () => shutdown('SIGTERM'))
-process.once('SIGINT', () => shutdown('SIGINT'))
+  await app.close()
+  await Promise.all([runFailures.close(), judgeFailures.close(), queue.close()])
+  await Promise.all([prisma.$disconnect(), redis.quit()])
+})

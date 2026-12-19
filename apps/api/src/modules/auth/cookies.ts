@@ -6,7 +6,7 @@ import { REFRESH_TOKEN_TTL_MS } from './sessions.js'
 
 export const REFRESH_COOKIE = 'codesync_refresh'
 export const CSRF_COOKIE = 'codesync_csrf'
-export const CSRF_HEADER = 'x-csrf-token'
+const CSRF_HEADER = 'x-csrf-token'
 
 const AUTH_PATH = '/api/v1/auth'
 const MAX_AGE_SECONDS = REFRESH_TOKEN_TTL_MS / 1000

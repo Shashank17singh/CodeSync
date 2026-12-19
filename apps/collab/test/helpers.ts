@@ -1,3 +1,5 @@
+import { waitFor } from '../../../scripts/wait-for-test-condition.mjs'
+export { waitFor }
 import { randomUUID } from 'node:crypto'
 import { COLLAB_TOKEN_AUDIENCE, type CollabRole } from '@codesync/shared'
 import { createCollabSession, type CollabSession } from '@codesync/collab-client'
@@ -9,15 +11,15 @@ import { startCollabServer, type CollabServer } from '../src/server.js'
 import { MemoryHub } from '../src/storage/memory.js'
 import type { Storage } from '../src/storage/types.js'
 
-export const SECRET = 'test-secret-with-at-least-32-characters'
-export const ORIGIN = 'http://localhost:5173'
+const SECRET = 'test-secret-with-at-least-32-characters'
+const ORIGIN = 'http://localhost:5173'
 export const ROOM_ID = '11111111-1111-4111-8111-111111111111'
 export const PROJECT_ID = '22222222-2222-4222-8222-222222222222'
 export const FILE_ID = '33333333-3333-4333-8333-333333333333'
 
 const logger = pino({ level: 'silent' })
 
-export class OriginWebSocket extends WebSocket {
+class OriginWebSocket extends WebSocket {
   constructor(url: string | URL, protocols?: string | string[]) {
     super(url, protocols, { origin: ORIGIN })
   }
@@ -121,14 +123,6 @@ export function createHarness(): Harness {
     },
   }
   return harness
-}
-
-export async function waitFor(condition: () => boolean, timeoutMs = 5_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs
-  while (!condition()) {
-    if (Date.now() > deadline) throw new Error('condition not met before timeout')
-    await new Promise((resolve) => setTimeout(resolve, 10))
-  }
 }
 
 export interface RawClient {

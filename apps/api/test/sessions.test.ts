@@ -199,13 +199,16 @@ describe('sessions', () => {
   })
 
   describe('CSRF', () => {
-    it('refuses a refresh with no CSRF header', async () => {
+    it.each([
+      ['CSRF header', (_session: BrowserSession) => ({ origin: WEB_ORIGIN })],
+      ['origin', (session: BrowserSession) => ({ 'x-csrf-token': session.csrf })],
+    ] as const)('refuses a refresh with no %s', async (_field, headers) => {
       const session = await signedIn(api)
       const response = await api.app.inject({
         method: 'POST',
         url: '/api/v1/auth/refresh',
         cookies: { [REFRESH_COOKIE]: session.refresh, [CSRF_COOKIE]: session.csrf },
-        headers: { origin: WEB_ORIGIN },
+        headers: headers(session),
       })
       expect(response.statusCode).toBe(403)
     })
@@ -219,17 +222,6 @@ describe('sessions', () => {
     it('refuses another origin even with a matching token', async () => {
       const session = await signedIn(api)
       const response = await refresh(api, session, { origin: 'https://evil.test' })
-      expect(response.statusCode).toBe(403)
-    })
-
-    it('refuses a request with no origin', async () => {
-      const session = await signedIn(api)
-      const response = await api.app.inject({
-        method: 'POST',
-        url: '/api/v1/auth/refresh',
-        cookies: { [REFRESH_COOKIE]: session.refresh, [CSRF_COOKIE]: session.csrf },
-        headers: { 'x-csrf-token': session.csrf },
-      })
       expect(response.statusCode).toBe(403)
     })
 

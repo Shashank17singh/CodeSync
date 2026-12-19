@@ -151,6 +151,14 @@ def _failure_verdict(
     return Verdict.RUNTIME_ERROR
 
 
+def _compile_in_sandbox(
+    sandbox: Sandbox, command: list[str], limits: SandboxLimits,
+) -> tuple[StepResult, OutputCollector]:
+    collector = OutputCollector(limits.output_bytes, lambda _channel, _data: None)
+    result = run_step(sandbox, command, limits.compile_timeout_s, collector, compiling=True)
+    return result, collector
+
+
 class _Checker:
     """Runs a problem's checker in its own sandbox.
 
@@ -171,13 +179,8 @@ class _Checker:
         self._sandbox.write_files({self._entry: self._code.encode()})
         if self._profile.compile is None:
             return
-        collector = OutputCollector(self._limits.output_bytes, lambda _c, _d: None)
-        built = run_step(
-            self._sandbox,
-            self._profile.compile([self._entry]),
-            self._limits.compile_timeout_s,
-            collector,
-            compiling=True,
+        built, collector = _compile_in_sandbox(
+            self._sandbox, self._profile.compile([self._entry]), self._limits,
         )
         if built.exit_code != 0:
             raise SandboxError("checker did not compile")
@@ -223,13 +226,8 @@ class _Program:
         self._sandbox.write_files({self._entry: self._package.source.encode()})
         if self._profile.compile is None:
             return True
-        collector = OutputCollector(self._limits.output_bytes, lambda _c, _d: None)
-        built = run_step(
-            self._sandbox,
-            self._profile.compile([self._entry]),
-            self._limits.compile_timeout_s,
-            collector,
-            compiling=True,
+        built, collector = _compile_in_sandbox(
+            self._sandbox, self._profile.compile([self._entry]), self._limits,
         )
         collector.finish()
         self.compile_output = collector.text("compile")
