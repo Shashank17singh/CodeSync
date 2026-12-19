@@ -1,3 +1,4 @@
+import { registerShutdown } from '@codesync/shared'
 import { createPrismaClient } from '@codesync/db'
 import { Redis } from 'ioredis'
 import pino from 'pino'
@@ -32,17 +33,7 @@ const server = await startCollabServer({
   },
 })
 
-const shutdown = (signal: string): void => {
-  logger.info({ signal }, 'shutting down')
-  server
-    .close()
-    .then(() => Promise.all([prisma.$disconnect(), redis.quit(), subscriber.quit()]))
-    .then(() => process.exit(0))
-    .catch((error: unknown) => {
-      logger.error({ err: error }, 'shutdown failed')
-      process.exit(1)
-    })
-}
-
-process.once('SIGTERM', () => shutdown('SIGTERM'))
-process.once('SIGINT', () => shutdown('SIGINT'))
+registerShutdown(logger, async () => {
+  await server.close()
+  await Promise.all([prisma.$disconnect(), redis.quit(), subscriber.quit()])
+})

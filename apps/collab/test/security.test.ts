@@ -294,16 +294,23 @@ describe('limits', () => {
   })
   afterEach(() => harness.stop())
 
+  async function expectRoomFull(target: CollabServer, clients: ReturnType<typeof rawClient>[]) {
+    try {
+      const extra = rawClient(target, harness.token(harness.user()))
+      expect(await extra.closed).toBe(WsCloseCode.roomFull)
+    } finally {
+      for (const client of clients) client.ws.close()
+      await Promise.all(clients.map((client) => client.closed))
+    }
+  }
+
   it('rejects the 51st connection to a room', async () => {
     const clients = Array.from({ length: COLLAB_LIMITS.maxUsersPerRoom }, () =>
       rawClient(server, harness.token(harness.user())),
     )
     await Promise.all(clients.map((client) => client.opened))
     await waitFor(() => server.connectionCount() === COLLAB_LIMITS.maxUsersPerRoom)
-    const extra = rawClient(server, harness.token(harness.user()))
-    expect(await extra.closed).toBe(WsCloseCode.roomFull)
-    clients.forEach((client) => client.ws.close())
-    await Promise.all(clients.map((client) => client.closed))
+    await expectRoomFull(server, clients)
   })
 
   it('counts the room limit across instances', async () => {
@@ -316,10 +323,7 @@ describe('limits', () => {
       () =>
         server.connectionCount() + second.connectionCount() === COLLAB_LIMITS.maxUsersPerRoom,
     )
-    const extra = rawClient(second, harness.token(harness.user()))
-    expect(await extra.closed).toBe(WsCloseCode.roomFull)
-    clients.forEach((client) => client.ws.close())
-    await Promise.all(clients.map((client) => client.closed))
+    await expectRoomFull(second, clients)
   })
 
   it('frees a slot when a user leaves', async () => {

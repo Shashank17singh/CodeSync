@@ -12,7 +12,7 @@ import {
   uniqueEmail,
   waitForEmail,
 } from './authHelpers.js'
-import { createTestApi, type TestApi } from './helpers.js'
+import { createTestApi, createUnthrottledTestApi, type TestApi } from './helpers.js'
 
 const NEW_PASSWORD = 'a different long passphrase'
 
@@ -24,9 +24,7 @@ describe('accounts', () => {
 
   // These tests share one address and are not about limits, which have their own suite below.
   beforeAll(async () => {
-    const limiter = new MemoryRateLimiter()
-    limiter.hit = async () => ({ allowed: true, retryAfterMs: 0 })
-    api = await createTestApi(undefined, { limiter })
+    api = await createUnthrottledTestApi()
   })
   afterAll(() => api.close())
 

@@ -11,7 +11,7 @@ export interface OAuthProfile {
   avatarUrl: string | null
 }
 
-export interface AuthorizeRequest {
+interface AuthorizeRequest {
   state: string
   codeChallenge: string
   redirectUri: string

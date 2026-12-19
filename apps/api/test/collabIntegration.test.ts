@@ -1,3 +1,4 @@
+import { waitFor } from '../../../scripts/wait-for-test-condition.mjs'
 import { createCollabSession, type CollabSession } from '@codesync/collab-client'
 import { COLLAB_TOKEN_AUDIENCE } from '@codesync/shared'
 import pino from 'pino'
@@ -14,14 +15,6 @@ const ORIGIN = 'http://localhost:5173'
 class OriginWebSocket extends WebSocket {
   constructor(url: string | URL, protocols?: string | string[]) {
     super(url, protocols, { origin: ORIGIN })
-  }
-}
-
-async function waitFor(condition: () => boolean, timeoutMs = 5_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs
-  while (!condition()) {
-    if (Date.now() > deadline) throw new Error('condition not met before timeout')
-    await new Promise((resolve) => setTimeout(resolve, 10))
   }
 }
 

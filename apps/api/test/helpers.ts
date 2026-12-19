@@ -24,7 +24,7 @@ export const config: ApiConfig = {
   executionEnabled: true,
 }
 
-export class MemoryTransport implements BridgeTransport {
+class MemoryTransport implements BridgeTransport {
   readonly logs = new Map<string, Uint8Array[]>()
   readonly published: Array<{ channel: string; payload: Uint8Array }> = []
   readonly locks = new Set<string>()
@@ -66,7 +66,7 @@ export class MemoryTransport implements BridgeTransport {
   }
 }
 
-export class MemoryExecutionQueue implements ExecutionQueue {
+class MemoryExecutionQueue implements ExecutionQueue {
   readonly jobs: RunJob[] = []
   readonly judgeJobs: string[] = []
   readonly reviewJobs: ReviewJob[] = []
@@ -175,7 +175,7 @@ export async function createUser(prisma: PrismaClient, name = 'Test User'): Prom
   return id
 }
 
-export const accessToken = (userId: string): string =>
+const accessToken = (userId: string): string =>
   jwt.sign({}, config.accessTokenSecret, {
     algorithm: 'HS256',
     subject: userId,
@@ -241,4 +241,10 @@ export async function createRoomFixture(
     bystander,
     outsider,
   }
+}
+
+export function createUnthrottledTestApi(): Promise<TestApi> {
+  const limiter = new MemoryRateLimiter()
+  limiter.hit = async () => ({ allowed: true, retryAfterMs: 0 })
+  return createTestApi(undefined, { limiter })
 }

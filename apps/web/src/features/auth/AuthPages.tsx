@@ -192,42 +192,69 @@ export function SignupPage() {
   )
 }
 
-// Asks for the password, as the API does: a mail scanner opening the link must not be able to
-// verify the account, and neither can someone who registered another person's address.
-export function VerifyEmailPage() {
+type PasswordLinkFormProps = {
+  endpoint: '/auth/verify-email' | '/auth/password/reset'
+  title: string
+  completedTitle: string
+  submitLabel: string
+  newPassword?: boolean
+}
+
+function PasswordLinkForm({
+  endpoint,
+  title,
+  completedTitle,
+  submitLabel,
+  newPassword = false,
+}: PasswordLinkFormProps) {
   const token = useFragmentToken()
   const [password, setPassword] = useState('')
   const [done, setDone] = useState(false)
   const { error, busy, submit } = useSubmit(async () => {
-    await api('/auth/verify-email', { method: 'POST', body: { token, password } })
+    await api(endpoint, { method: 'POST', body: { token, password } })
     setDone(true)
   })
+
   if (done) {
     return (
-      <AuthCard title="Email verified">
+      <AuthCard title={completedTitle}>
         <Link to="/login" className="text-sm underline">
           Sign in
         </Link>
       </AuthCard>
     )
   }
+
   return (
-    <AuthCard title="Verify your email">
+    <AuthCard title={title}>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field
-          label="Password"
+          label={newPassword ? 'New password' : 'Password'}
           type="password"
-          autoComplete="current-password"
+          autoComplete={newPassword ? 'new-password' : 'current-password'}
           required
+          minLength={newPassword ? 10 : undefined}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
         <ErrorNotice error={token ? error : 'This link is not complete.'} />
         <Button type="submit" variant="primary" disabled={busy || !token}>
-          Verify
+          {submitLabel}
         </Button>
       </form>
     </AuthCard>
+  )
+}
+
+// Verification requires the account password even when a client opens the email link.
+export function VerifyEmailPage() {
+  return (
+    <PasswordLinkForm
+      endpoint="/auth/verify-email"
+      title="Verify your email"
+      completedTitle="Email verified"
+      submitLabel="Verify"
+    />
   )
 }
 
@@ -268,40 +295,14 @@ export function ForgotPasswordPage() {
 }
 
 export function ResetPasswordPage() {
-  const token = useFragmentToken()
-  const [password, setPassword] = useState('')
-  const [done, setDone] = useState(false)
-  const { error, busy, submit } = useSubmit(async () => {
-    await api('/auth/password/reset', { method: 'POST', body: { token, password } })
-    setDone(true)
-  })
-  if (done) {
-    return (
-      <AuthCard title="Password changed">
-        <Link to="/login" className="text-sm underline">
-          Sign in
-        </Link>
-      </AuthCard>
-    )
-  }
   return (
-    <AuthCard title="Choose a new password">
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <Field
-          label="New password"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={10}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <ErrorNotice error={token ? error : 'This link is not complete.'} />
-        <Button type="submit" variant="primary" disabled={busy || !token}>
-          Change password
-        </Button>
-      </form>
-    </AuthCard>
+    <PasswordLinkForm
+      endpoint="/auth/password/reset"
+      title="Choose a new password"
+      completedTitle="Password changed"
+      submitLabel="Change password"
+      newPassword
+    />
   )
 }
 
