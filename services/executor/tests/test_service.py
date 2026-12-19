@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
-from collections.abc import Coroutine
+from collections.abc import Callable, Coroutine
 from typing import Any
 from uuid import uuid4
 
@@ -95,11 +95,13 @@ def service(
     )
 
 
-def run(coroutine: Coroutine[Any, Any, Any]) -> Any:
+def run[T](coroutine: Coroutine[Any, Any, T]) -> T:
     return asyncio.run(coroutine)
 
 
-def held_slot_job(slots: PrioritySlots, order: list[str], release: asyncio.Event):
+def held_slot_job(
+    slots: PrioritySlots, order: list[str], release: asyncio.Event,
+) -> Callable[[QueueName, str], Coroutine[Any, Any, None]]:
     async def job(queue: QueueName, name: str) -> None:
         async with slots.slot(queue):
             order.append(name)
@@ -108,7 +110,9 @@ def held_slot_job(slots: PrioritySlots, order: list[str], release: asyncio.Event
     return job
 
 
-def blocked_queue():
+def blocked_queue() -> tuple[
+    list[str], asyncio.Event, Callable[[QueueName, str], Coroutine[Any, Any, None]],
+]:
     order: list[str] = []
     release = asyncio.Event()
     return order, release, held_slot_job(PrioritySlots(1, 0), order, release)
