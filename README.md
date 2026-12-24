@@ -9,6 +9,13 @@ A browser-based code editor where a whole room types in the same file, with live
 >
 > [Try CodeSync as a guest](https://codesync-team.vercel.app/guest). Create a room or join by room ID without signing in.
 
+## Verified scope and validation
+
+- **Functional / data scope:** The [load-test fixture](loadtest/results/collab-local-r10-u50-k1.json) includes a **20-second** local run in 10 rooms with 50 simulated users per room, at one edit/s each.
+- **Recorded performance:** The run measured **39 ms p95** collaboration latency (12 ms p50, 71 ms p99) and **470,498/470,498 expected deliveries**. This was a single laptop run with in-memory Redis/PostgreSQL stand-ins; it is not a distributed production-capacity result. See [full report](loadtest/results/REPORT.md).
+- **Automated validation:** 644 TypeScript tests passed across API/collaboration/web suites (6 skipped); 227 executor tests passed (19 deselected); 30 browser tests passed (1 skipped) and 25 production-bundle browser checks passed. These are separate CI runs/suites within one workflow, not unique test totals. ([GitHub Actions run, 2026-12-18](https://github.com/Shashank17singh/CodeSync/actions/runs/50387766614), commit `956064a`). No measured statement or branch coverage percentage was verified.
+- **Measurement limits:** The report marks the k6 and execution benchmarks as not run. A higher edit-rate run did not finish; no extrapolated capacity claim is made.
+
 ## Overview
 
 CodeSync lets a group edit the same project at once in the browser. Edits merge through a CRDT, so nobody waits on a lock and work typed offline syncs on reconnect. Around the editor sit room chat, comments pinned to code, a timeline of snapshots you can restore, AI review, and a judge for practice problems and contests.
