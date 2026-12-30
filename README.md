@@ -1,6 +1,19 @@
-# CodeSync
+<div align="center">
 
-A browser-based code editor where a whole room types in the same file, with live cursors, chat, version history, AI code review, sandboxed execution and an online judge.
+# CodeSync - Real-Time Collaborative Code Editor & Judge
+
+**A browser-based collaborative code editor with live cursors, room chat, version history, AI code review, sandboxed execution, and an online judge**
+
+![Next.js](https://img.shields.io/badge/Next.js-Frontend-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-WebSockets-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Neon](https://img.shields.io/badge/Neon-PostgreSQL%2016-00E599?style=for-the-badge&logo=postgresql&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-Deployed-000000?style=for-the-badge&logo=vercel&logoColor=white)
+
+</div>
+
+---
+
+![CodeSync System Architecture](CodeSync.jpg)
 
 > **Live Deployments:**
 > * **Interactive Web Platform (Vercel):** [codesync-team.vercel.app](https://codesync-team.vercel.app)
