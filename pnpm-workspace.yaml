@@ -3,7 +3,7 @@ packages:
   - packages/*
   - loadtest
 minimumReleaseAgeExclude:
-  - ws@8.23.0
+  - ws@8.23.4
   - bullmq@6.5.3
 overrides:
   # Keep Monaco's DOMPurify and transitive semver 7 on patched releases.
