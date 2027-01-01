@@ -1,0 +1,39 @@
+name: Render Active
+
+on:
+  schedule:
+    # Monday to Friday, 10:00–15:00 IST. GitHub cron uses UTC.
+    - cron: '30,40,50 4 * * 1-5'
+    - cron: '*/10 5-8 * * 1-5'
+    - cron: '0,10,20 9 * * 1-5'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: render-active
+  cancel-in-progress: false
+
+jobs:
+  keep-active:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Keep the service awake
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Delayed scheduled runs should not wake the service after hours.
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            read -r weekday hour <<< "$(TZ=Asia/Kolkata date '+%u %H')"
+            if (( weekday > 5 || 10#$hour < 10 || 10#$hour >= 15 )); then
+              echo "Outside weekday hours in India. Skipping wake request."
+              exit 0
+            fi
+          fi
+          # curl honors Retry-After for 429 and 503, otherwise using exponential backoff.
+          curl --fail --silent --show-error --retry 8 --retry-connrefused \
+            --retry-max-time 480 --connect-timeout 15 --max-time 60 \
+            --output "$RUNNER_TEMP/health.json" https://codesync-backend-p8lc.onrender.com/healthz
+          jq -e '.status == "ok"' "$RUNNER_TEMP/health.json" >/dev/null
+          echo "Render health check passed."
